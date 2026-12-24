@@ -1,0 +1,74 @@
+name: Build Android APK Wrapper
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Create minimal Capacitor WebView project
+        run: |
+          mkdir -p android-app/app/src/main/java/id/minurulhuda/admfix
+          mkdir -p android-app/app/src/main/res/values
+          cat << 'EOF' > android-app/app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="id.minurulhuda.admfix">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application
+                android:label="ADMFIX Nurul Huda"
+                android:usesCleartextTraffic="false">
+              <activity
+                  android:name=".MainActivity"
+                  android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat << 'EOF' > android-app/app/src/main/java/id/minurulhuda/admfix/MainActivity.java
+          package id.minurulhuda.admfix;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              WebView webView = new WebView(this);
+              WebSettings settings = webView.getSettings();
+              settings.setJavaScriptEnabled(true);
+              settings.setDomStorageEnabled(true);
+              webView.setWebViewClient(new WebViewClient());
+              webView.loadUrl("https://hajirhajir9604-star.github.io/admfix/");
+              setContentView(webView);
+            }
+          }
+          EOF
+
+      - name: Upload APK build artifact placeholder notice
+        run: |
+          echo "Gunakan Android Studio atau PWABuilder untuk generate signed APK/AAB + mipmap icon." > BUILD_INFO.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admfix-android-info
+          path: android-app/BUILD_INFO.txt
